@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XLM Stick War Live UI v3</title>
+<style>
+*{box-sizing:border-box;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(900px 500px at 15% -10%,#123524 0,transparent 55%),radial-gradient(900px 500px at 90% -10%,#3a1220 0,transparent 55%),#060a13;color:#eef3ff;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid #22304f;background:rgba(8,13,24,.88);backdrop-filter:blur(10px)}
+.logo{font-size:28px;font-weight:950;letter-spacing:.4px;line-height:1}.logo span{color:#2ee66b}.logo b{color:#ff4757}
+.sub{color:#93a7cb;font-size:12.5px;margin-top:5px}
+.price{text-align:right;white-space:nowrap}.price .p{font-size:30px;font-weight:900;letter-spacing:-.5px}.up{color:#2ee66b}.down{color:#ff5b6a}
+#chg{font-size:12.5px;font-weight:700;margin-top:2px}
+.live{display:inline-block;background:#ff4757;color:#fff;font-size:11px;font-weight:900;padding:4px 10px;border-radius:99px;vertical-align:middle;margin-left:10px;box-shadow:0 0 18px rgba(255,71,87,.55)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;padding:16px 18px 28px;max-width:1320px;margin:auto}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),transparent),#0c1424;border:1px solid #22304f;border-radius:20px;padding:16px;box-shadow:0 18px 45px rgba(0,0,0,.35)}
+.dom{display:flex;height:34px;border-radius:12px;overflow:hidden;font-weight:900;font-size:14px;margin-bottom:8px;border:1px solid rgba(255,255,255,.14)}
+.dom .g{background:linear-gradient(90deg,#0c8f43,#2ee66b);color:#03150a;display:flex;align-items:center;padding-left:14px;transition:width .8s;min-width:0;overflow:hidden;white-space:nowrap}
+.dom .r{background:linear-gradient(90deg,#ff4757,#b91532);color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;transition:width .8s;min-width:0;overflow:hidden;white-space:nowrap}
+.domlbl{display:flex;justify-content:space-between;gap:10px;color:#93a7cb;font-size:12.5px;margin-bottom:12px}.domlbl b{color:#eef3ff}
+canvas{width:100%;display:block;border-radius:16px;border:1px solid #22304f}
+#battle{background:linear-gradient(#0b1730 0%,#0d1f3c 55%,#132a1e 56%,#0a1a12 100%)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button{background:#141f36;color:#d7e4ff;border:1px solid #2a3c63;padding:10px 15px;border-radius:99px;cursor:pointer;font-weight:800;font-size:14px}
+button:hover{border-color:#3d5a94}button.on{background:#2ee66b;color:#04160a;border-color:#2ee66b}
+button.red.on{background:#ff4757;color:#fff;border-color:#ff4757}
+button.amber.on{background:#f5b301;color:#241a00;border-color:#f5b301}
+h3{font-size:12px;letter-spacing:1.8px;color:#93a7cb;margin-bottom:12px}
+.stat{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed #22304f;font-size:14.5px}
+.feed{font-size:13.5px;line-height:1.5}.feed div{padding:8px 0;border-bottom:1px dashed #22304f}
+.note{color:#7d90b6;font-size:12px;margin-top:10px;line-height:1.6}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:12px}header{padding:12px 14px}.logo{font-size:22px}.sub{display:none}.price .p{font-size:23px}.dom{font-size:12px}.domlbl{font-size:11px}.card{padding:12px;border-radius:16px}button{padding:9px 12px;font-size:13px}}
+
+/* v3 UI refactor */
+body{padding-bottom:env(safe-area-inset-bottom)}
+header{gap:12px}.logo{white-space:nowrap;font-size:clamp(20px,4.5vw,28px)}
+.price{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.price .p{font-size:clamp(20px,4vw,30px)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#141f36;border:1px solid #2a3c63;color:#d7e4ff;border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#ffd166;box-shadow:0 0 10px currentColor}.pill.live .dot{background:#2ee66b}.pill.fallback .dot{background:#ffd166}.pill.replay .dot{background:#7cc4ff}
+.dom .g,.dom .r{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65)}
+.dom .g{background:linear-gradient(90deg,#087a38,#12a150)}
+.stats{display:grid;grid-template-columns:1fr 150px 1fr;gap:10px;margin:0 0 12px}
+.statblock{background:#0a1222;border:1px solid #1d2c4b;border-radius:12px;padding:9px 12px;min-width:0}
+.statblock .lbl{font-size:10.5px;letter-spacing:1px;color:#93a7cb;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statblock .val{font-size:17px;font-weight:900;white-space:nowrap;margin-top:2px}
+.statblock .sub2{font-size:11px;color:#93a7cb;white-space:nowrap;margin-top:1px}
+.statblock.right{text-align:right}.statblock.center{text-align:center}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.group{display:inline-flex;background:#0a1222;border:1px solid #22304f;border-radius:99px;padding:3px;gap:2px}
+.group button{border:0;background:transparent;padding:8px 13px}
+.group button.on{background:#2ee66b;color:#04160a}
+.group button.red.on{background:#ff4757;color:#fff}
+.group button.amber.on{background:#f5b301;color:#241a00}
+.panel{margin-top:12px;background:#0a1222;border:1px solid #1d2c4b;border-radius:14px;padding:12px}
+.panel h4{font-size:11px;letter-spacing:1.6px;color:#93a7cb;margin-bottom:8px}
+.events{font-size:13px;line-height:1.45;max-height:132px;overflow:auto}
+.events div{padding:6px 0;border-bottom:1px dashed #1d2c4b}
+.winners{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.winners span{background:#141f36;border:1px solid #2a3c63;border-radius:99px;padding:4px 9px;font-size:11.5px;font-weight:800}
+.replayrow{display:flex;align-items:center;gap:10px}.replayrow input{flex:1;accent-color:#2ee66b}
+.legend{font-size:11.5px;color:#7d90b6;margin-top:7px}
+.arenaWrap{position:relative}
+.skeleton{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(6,10,19,.72);border-radius:16px;z-index:3;text-align:center;padding:20px}
+.skeleton .bar{width:min(420px,80%);height:14px;border-radius:99px;background:linear-gradient(90deg,#16223c,#2a3c63,#16223c);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.whalepop{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(10,18,34,.92);border:1px solid #ffd166;color:#ffe9a8;font-weight:900;border-radius:99px;padding:8px 14px;z-index:4;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}
+.whalepop.show{opacity:1;top:22px}
+.joinrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.joinrow button.on.green{background:#2ee66b;color:#04160a}.joinrow button.on.red{background:#ff4757;color:#fff}
+.wide{width:100%}.pending{color:#ffd166}
+dialog{background:#0c1424;color:#eef3ff;border:1px solid #2a3c63;border-radius:18px;max-width:min(520px,92vw);padding:22px;margin:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}dialog p{color:#b9c8e4;line-height:1.6;margin:10px 0;font-size:14px}
+main{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+@media(min-width:1024px){main{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:640px){header{padding:12px}.logo{font-size:16px}.price{min-width:96px}.live{font-size:9px;padding:3px 7px;margin-left:6px}.sub{display:block;font-size:10.5px;max-width:46vw}.price .p{font-size:18px}#chg{font-size:10.5px}.pill{font-size:10px;padding:3px 8px}.stats{grid-template-columns:1fr 1fr}.statblock.center{grid-column:1/-1;order:3}.controls{gap:8px}.group button{padding:8px 10px;font-size:13px}}
+</style></head><body>
+<header>
+ <div><div class="logo">⚔️ XLM <span>STICK</span> <b>WAR</b><span class="live" id="mode">● LIVE</span></div>
+ <div class="sub">Aggressor volume drives the armies · Binance XLM/USDT spot</div></div>
+ <div class="price"><div class="p" id="price">—</div><div id="chg">XLM/USDT</div>
+ <span class="pill" id="statusPill"><span class="dot"></span><span id="statusTxt">Connecting</span></span></div>
+</header>
+<main>
+ <section class="card">
+  <div class="dom"><div class="g" id="domG" style="width:50%">🟢 GREEN ARMY 50%</div><div class="r" id="domR" style="width:50%">50% RED ARMY 🔴</div></div>
+  <div class="stats">
+   <div class="statblock"><div class="lbl">Buy aggressor 60s</div><div class="val up" id="buyVol">—</div><div class="sub2" id="netDelta">Net —</div></div>
+   <div class="statblock center" title="+0m is the centre line. Metres are a visual frontline offset, not a price."><div class="lbl">Frontline</div><div class="val" id="front">+0m</div><div class="sub2" id="spotMini">Spot —</div></div>
+   <div class="statblock right"><div class="lbl">Sell aggressor 60s</div><div class="val down" id="sellVol">—</div><div class="sub2">rolling window</div></div>
+  </div>
+  <div class="arenaWrap"><canvas id="battle" width="860" height="380"></canvas>
+   <div class="skeleton" id="skeleton"><b>Loading live battle…</b><div class="bar"></div><div class="bar" style="width:min(300px,65%)"></div><span class="legend">Waiting for the first aggressor trades. Seeded candles load below.</span></div>
+   <div class="whalepop" id="whalePop"></div></div>
+  <div class="legend" title="Frontline legend">Frontline +0m = centre. Positive metres mean Bulls have pushed right, negative means Bears have pushed left. It is a visual offset, not price.</div>
+  <div class="controls">
+   <div class="group" aria-label="Mode"><button class="on" id="btnLive" onclick="setMode('LIVE',this)">▶ Live Battle</button><button id="btnReplay" onclick="setMode('REPLAY',this)">⏪ Battle Replay</button></div>
+   <div class="group" aria-label="Timeframe"><button class="on" onclick="tf(this)" data-tf="1m">1m</button><button onclick="tf(this)" data-tf="5m">5m</button><button onclick="tf(this)" data-tf="15m">15m</button><button onclick="tf(this)" data-tf="1h">1h</button></div>
+   <div class="group" aria-label="Filter"><button class="amber on" id="whaleBtn" onclick="toggleWhale(this)">🐋 Whale ≥10K</button></div>
+  </div>
+  <div class="panel" id="livePanel"><h4>LIVE EVENT FEED</h4><div class="events" id="events"><div>Waiting for aggressive trades…</div></div>
+   <div class="winners" id="winners"><span>No settled demo epochs yet this session</span></div></div>
+  <div class="panel" id="replayPanel" hidden><h4>BATTLE REPLAY · HISTORICAL CANDLES</h4>
+   <div class="replayrow"><button id="playBtn" onclick="togglePlay()">⏸ Pause</button><input type="range" id="scrub" min="0" max="41" value="0" oninput="scrubTo(this.value)"><b id="replayTs">—</b></div>
+   <p class="legend">Replay dominance comes from each candle taker-buy share. This is historical market data, not live.</p></div>
+  <canvas id="chart" width="860" height="150" style="margin-top:12px;background:#0a101f"></canvas>
+ </section>
+ <aside>
+  <div class="card"><h3 id="epochTitle">DEMO BATTLE EPOCH <span id="epochNo">#1</span></h3>
+   <div class="stat"><span>Epoch ends</span><b id="timer">05:00</b></div>
+   <div class="stat"><span>Dominance 60s</span><b id="domStat">—</b></div>
+   <div class="stat"><span>Momentum</span><b id="mom">—</b></div>
+   <div class="stat"><span>Your side (local pick)</span><b id="yourSide">Not chosen</b></div>
+   <div class="joinrow"><button class="green" id="joinBull" onclick="joinSide('Bull',this)">Join Bull</button><button class="red" id="joinBear" onclick="joinSide('Bear',this)">Join Bear</button></div>
+   <div class="stat"><span>Latest settled</span><b id="settledInfo">Pending settlement</b></div>
+   <button class="wide" disabled title="Wallet connect is not integrated yet, side picks are local only">Spectator mode · wallet not connected</button>
+   <div class="stat" style="margin-top:10px"><span>On-chain proof</span><b class="pending" id="proofState">Pending · not settled</b></div>
+   <p class="note" id="proofNote">Checking Soroban testnet RPC for settled epochs. Side picks above are local only, no funds staked.</p>
+   <button class="wide" onclick="document.getElementById('infoModal').showModal()">ⓘ How the pipeline works</button>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>WHALE ACTIVITY</h3><div class="feed" id="feed"><div>Waiting for live trades…</div></div></div>
+  <div class="card" style="margin-top:14px"><h3>HOW TO READ</h3>
+   <p class="note" style="margin:0">Candle = price. Army strength = aggressor volume. Battle intensity = total volume. Green candle ≠ more buyers, data processed separately.</p>
+  </div>
+ </aside>
+</main>
+<dialog id="infoModal"><h3>HOW IT WORKS</h3>
+<p>1. Off-chain feed: Binance aggTrade gives price, quantity and whether the buyer was maker, which identifies the aggressor side. Kraken and REST are fallbacks.</p>
+<p>2. Epoch aggregation: buy and sell aggressor volume are summed separately over a rolling 60 seconds and each demo epoch. Candles only show price.</p>
+<p>3. Soroban settlement: the settler records each finished epoch (buy/sell aggressor volume, reference price, winner) in the StickWar contract on Stellar testnet. This panel reads get_latest_epoch / get_recent_epochs from Soroban RPC and links the real contract and settlement transaction on Stellar Expert. Until a contract ID is configured it honestly shows Pending settlement.</p>
+<button class="wide" onclick="document.getElementById('infoModal').close()">Close</button></dialog>
+<script>
+// ===== XLM Stick War LIVE data layer =====
+// Primary: Binance public WS (no key) aggTrade + kline. aggTrade m=true => buyer is maker => SELL aggressor.
+// Fallback 1: Kraken public WS v2 (no key) trade (side = taker side) + ohlc.
+// Fallback 2: Binance Vision REST polling (klines + aggTrades), labeled REST.
+// CoinGecko not used: keyless is REST-only, ~60s freshness, no aggressor volume, rate-limited.
+let dom=50,domTarget=50,front=0.5,t=0,price=null,chg24=null,curTF='1m',mode='LIVE';
+let candles=[],trades=[]; // trades: {ts,q,buy}
+let ws=null,wsAlive=false,lastMsg=0,source='—',replayIdx=null,whaleOnly=true,replayPlaying=true,previewReplay=false,gotTrade=false,epochNo=1,lastEventAt=0,lastDomBand=50,guardTimer=null,previewTimer=null;
+function clearGuard(){if(guardTimer){clearTimeout(guardTimer);guardTimer=null}}
+function clearPreview(){if(previewTimer){clearTimeout(previewTimer);previewTimer=null}}
+function stopRest(){if(restTimer){clearInterval(restTimer);restTimer=null}}
+const bc=document.getElementById('battle'),bx=bc.getContext('2d');
+const cc=document.getElementById('chart'),cx=cc.getContext('2d');
+const $=id=>document.getElementById(id);
+const fmtQ=q=>q>=1e6?(q/1e6).toFixed(2)+'M':q>=1e3?(q/1e3).toFixed(1)+'K':q.toFixed(0);
+
+function setStatus(kind,txt){const p=$('statusPill');p.className='pill '+kind;$('statusTxt').textContent=txt;
+ $('mode').textContent=kind==='replay'?'⏪ REPLAY':txt==='Connecting'?'◌ CONNECTING':'● LIVE'}
+function setSource(s,confirmed){source=s;
+ if(mode==='REPLAY'||previewReplay)setStatus('replay','Demo Replay');
+ else if(!confirmed&&!s.includes('REST'))setStatus('','Connecting');
+ else if(s.includes('REST'))setStatus('fallback','Fallback · REST');
+ else if(s.includes('Kraken'))setStatus('fallback','Live · Kraken WS');
+ else setStatus('live','Live · WS')}
+function onTrade(p,q,buy,ts){
+  price=p; gotTrade=true; previewReplay=false; clearPreview(); $('skeleton').style.display='none'; setSource(source,true);
+  trades.push({ts:ts||Date.now(),q,buy});
+  const feedMin=whaleOnly?10000:1000;
+  if(q>=feedMin&&Date.now()-lastEventAt>1200){lastEventAt=Date.now();addEvent(buy,q,p)}
+  const cut=Date.now()-60000; while(trades.length&&trades[0].ts<cut)trades.shift();
+  if(q>=feedMin){addFeed(buy,q,p);if(q>=10000)whalePopup(buy,q)}
+  renderPrice();
+}
+function dominance(){
+  let b=0,s=0; for(const x of trades){x.buy?b+=x.q:s+=x.q}
+  $('buyVol').textContent=fmtQ(b)+' XLM'; $('sellVol').textContent=fmtQ(s)+' XLM';
+  const net=b-s;$('netDelta').textContent='Net '+(net>=0?'+':'−')+fmtQ(Math.abs(net))+' XLM';
+  $('netDelta').className='sub2 '+(net>=0?'up':'down');
+  const band=b+s?Math.round(100*b/(b+s)/10)*10:50;
+  if(Math.abs(band-lastDomBand)>=20&&b+s>0){addEventText('Frontline shift: dominance now '+band+'% Bull');lastDomBand=band}
+  if(b+s>0)domTarget=100*b/(b+s);
+  const tot=b+s; $('mom').textContent=tot>500000?'⚡ High':tot>100000?'Medium':'Low';
+  return domTarget;
+}
+function renderPrice(){
+  if(price==null)return;
+  $('price').textContent='$'+price.toFixed(4);
+  if(chg24!=null){const up=chg24>=0;$('chg').textContent=(up?'▲ +':'▼ ')+chg24.toFixed(2)+'% 24h · XLM/USDT '+curTF;$('chg').className=up?'up':'down'}
+  $('spotMini').textContent='Spot $'+price.toFixed(4);
+}
+function addFeed(buy,q,p){
+  const f=$('feed'); if(f.firstChild&&f.firstChild.textContent.includes('Waiting'))f.innerHTML='';
+  f.insertAdjacentHTML('afterbegin','<div>🐋 <b class="'+(buy?'up':'down')+'">'+(buy?'BUY':'SELL')+' '+fmtQ(q)+' XLM</b> @ $'+p.toFixed(4)+' · '+(buy?'Green cannon fires!':'Red pushes back')+'</div>');
+  while(f.children.length>6)f.lastChild.remove();
+}
+
+function addEventText(txt){const f=$('events');if(f.firstChild&&f.firstChild.textContent.includes('Waiting'))f.innerHTML='';
+ f.insertAdjacentHTML('afterbegin','<div>'+txt+'</div>');while(f.children.length>8)f.lastChild.remove()}
+function addEvent(buy,q,p){addEventText('<b class="'+(buy?'up':'down')+'">'+(buy?'Buy':'Sell')+' aggressor '+fmtQ(q)+' XLM</b> @ $'+p.toFixed(4)+' · '+new Date().toLocaleTimeString())}
+function whalePopup(buy,q){const el=$('whalePop');el.textContent='🐋 Whale '+(buy?'BUY':'SELL')+' '+fmtQ(q)+' XLM';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+function toggleWhale(el){whaleOnly=!whaleOnly;el.classList.toggle('on',whaleOnly);
+ addEventText(whaleOnly?'Whale filter on: alerts at 10K XLM and above.':'Whale filter off: large trades from 1K XLM shown in feed.')}
+function joinSide(side,el){document.querySelectorAll('.joinrow button').forEach(b=>b.classList.remove('on'));el.classList.add('on');
+ $('yourSide').textContent=side==='Bull'?'🟢 Bull (local)':'🔴 Bear (local)';$('yourSide').className=side==='Bull'?'up':'down'}
+function upsertCandle(t0,o,h,l,c,v,takerBuy){
+  const last=candles[candles.length-1];
+  if(last&&last.t===t0){Object.assign(last,{o,h,l,c,v,takerBuy})}
+  else{candles.push({t:t0,o,h,l,c,v,takerBuy}); if(candles.length>60)candles.shift()}
+  chart();
+}
+// ---- Seed history + 24h via Binance Vision REST (no key) ----
+async function seed(){
+  try{
+    const [k,t24]=await Promise.all([
+      fetch('https://data-api.binance.vision/api/v3/klines?symbol=XLMUSDT&interval='+curTF+'&limit=42').then(r=>r.json()),
+      fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=XLMUSDT').then(r=>r.json())]);
+    candles=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],takerBuy:+x[9]}));
+    price=+t24.lastPrice; chg24=+t24.priceChangePercent; chart(); renderPrice();
+    $('scrub').max=Math.max(0,candles.length-1);
+    clearPreview();previewTimer=setTimeout(()=>{previewTimer=null;if(!gotTrade&&mode==='LIVE'&&candles.length){previewReplay=true;replayIdx=0;$('skeleton').style.display='none';setStatus('replay','Demo Replay');addEventText('Live stream slow, showing seeded candle replay until trades arrive.')}},6000);
+  }catch(e){ /* WS will fill */ }
+}
+// ---- Binance WS ----
+function connectBinance(){
+  setSource('Binance WS'); wsAlive=false; clearGuard();
+  ws=new WebSocket('wss://stream.binance.com:9443/stream?streams=xlmusdt@aggTrade/xlmusdt@kline_'+curTF);
+  guardTimer=setTimeout(()=>{guardTimer=null;if(!wsAlive){try{ws.close()}catch(e){} connectKraken()}},7000);
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data),d=m.data; if(!d)return;
+    if(!wsAlive){wsAlive=true;clearGuard();stopRest();setSource(source,true)}
+    lastMsg=Date.now();
+    if(mode!=='LIVE')return;
+    if(d.e==='aggTrade')onTrade(+d.p,+d.q,d.m===false,d.T);
+    else if(d.e==='kline'){const k=d.k;price=+k.c;upsertCandle(k.t,+k.o,+k.h,+k.l,+k.c,+k.v,+k.V);renderPrice()}
+  };
+  ws.onerror=()=>{if(!wsAlive){clearGuard();connectKraken()}};
+  ws.onclose=()=>{if(wsAlive&&mode==='LIVE')setTimeout(connectBinance,3000)};
+}
+// ---- Kraken WS fallback ----
+function connectKraken(){
+  setSource('Kraken WS (fallback)'); wsAlive=false; clearGuard();
+  const iv={'1m':1,'5m':5,'15m':15,'1h':60}[curTF];
+  ws=new WebSocket('wss://ws.kraken.com/v2');
+  guardTimer=setTimeout(()=>{guardTimer=null;if(!wsAlive){try{ws.close()}catch(e){} restPoll()}},7000);
+  ws.onopen=()=>{
+    ws.send(JSON.stringify({method:'subscribe',params:{channel:'trade',symbol:['XLM/USD']}}));
+    ws.send(JSON.stringify({method:'subscribe',params:{channel:'ohlc',symbol:['XLM/USD'],interval:iv}}));
+  };
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data); if(!m.data)return;
+    if(!wsAlive){wsAlive=true;clearGuard();stopRest();setSource(source,true)}
+    lastMsg=Date.now(); if(mode!=='LIVE')return;
+    if(m.channel==='trade')for(const x of m.data)onTrade(+x.price,+x.qty,x.side==='buy',Date.parse(x.timestamp));
+    else if(m.channel==='ohlc')for(const x of m.data){price=+x.close;
+      upsertCandle(Date.parse(x.interval_begin),+x.open,+x.high,+x.low,+x.close,+x.volume,null);renderPrice()}
+  };
+  ws.onerror=()=>{if(!wsAlive){clearGuard();restPoll()}};
+  ws.onclose=()=>{if(wsAlive&&mode==='LIVE')setTimeout(connectKraken,3000)};
+}
+// ---- REST polling last resort ----
+let restTimer=null,lastAggId=0;
+function restPoll(){
+  setSource('Binance REST');
+  if(restTimer)return;
+  restTimer=setInterval(async()=>{
+    if(mode!=='LIVE')return;
+    try{
+      const a=await fetch('https://data-api.binance.vision/api/v3/aggTrades?symbol=XLMUSDT&limit=100').then(r=>r.json());
+      for(const x of a){if(x.a>lastAggId){lastAggId=x.a;onTrade(+x.p,+x.q,x.m===false,x.T)}}
+      const k=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=XLMUSDT&interval='+curTF+'&limit=42').then(r=>r.json());
+      candles=k.map(x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],takerBuy:+x[9]}));chart();
+    }catch(e){}
+  },2000);
+}
+// ---- Battle canvas (visuals driven by real dominance) ----
+function stick(x,y,s,col,ph,dir,atk){
+ bx.strokeStyle=col;bx.lineWidth=3.4;bx.lineCap='round';
+ let run=Math.sin(ph)*7*s,lean=dir*3*s;
+ bx.beginPath();bx.arc(x+lean,y-34*s,7*s,0,7);bx.stroke();
+ bx.beginPath();bx.moveTo(x+lean,y-27*s);bx.lineTo(x,y-8*s);
+ bx.moveTo(x,y-8*s);bx.lineTo(x-run,y+8*s);bx.moveTo(x,y-8*s);bx.lineTo(x+run,y+8*s);
+ let sw=atk?Math.sin(ph*2.2)*12*s:Math.sin(ph)*6*s;
+ bx.moveTo(x+lean*0.6,y-21*s);bx.lineTo(x+dir*(13*s)+(atk?sw*0.4:0),y-26*s-sw*0.5);
+ bx.moveTo(x+lean*0.6,y-21*s);bx.lineTo(x-dir*10*s,y-13*s+run*0.4);bx.stroke();
+ bx.strokeStyle='#dfe9ff';bx.lineWidth=2.4;bx.beginPath();
+ let hx=x+dir*13*s+(atk?sw*0.4:0),hy=y-26*s-sw*0.5;
+ bx.moveTo(hx,hy);bx.lineTo(hx+dir*15*s,hy-11*s+sw*0.7);bx.stroke();
+}
+function draw(){
+ t+=0.045;
+ if(mode==='LIVE')dominance();
+ dom+=(domTarget-dom)*0.03; front+=(dom/100-front)*0.02;
+ let W=bc.width,H=bc.height,fx=W*front;
+ bx.clearRect(0,0,W,H);
+ bx.fillStyle='#ffe9a8';bx.beginPath();bx.arc(W-70,52,24,0,7);bx.fill();
+ bx.fillStyle='rgba(255,255,255,.7)';
+ for(let i=0;i<70;i++){let sx=(Math.sin(i*127.1)*43758.5)%1,sy=(Math.sin(i*311.7)*12543.8)%1;bx.globalAlpha=0.35+Math.abs(sx)*0.6;bx.fillRect(Math.abs(sx)*W,Math.abs(sy)*150,2,2)}bx.globalAlpha=1;
+ bx.fillStyle='rgba(46,230,107,.13)';bx.fillRect(0,H*0.56,fx,H*0.44);
+ bx.fillStyle='rgba(255,71,87,.13)';bx.fillRect(fx,H*0.56,W-fx,H*0.44);
+ bx.strokeStyle='#3d5a3a';bx.lineWidth=3;bx.beginPath();bx.moveTo(0,H*0.56+58);bx.lineTo(W,H*0.56+58);bx.stroke();
+ bx.strokeStyle='#ffd166';bx.setLineDash([7,7]);bx.lineWidth=2.5;bx.beginPath();bx.moveTo(fx,86);bx.lineTo(fx,H-18);bx.stroke();bx.setLineDash([]);
+ function flag(x,col,txt){bx.strokeStyle='#cfe0ff';bx.lineWidth=3;bx.beginPath();bx.moveTo(x,196);bx.lineTo(x,104);bx.stroke();
+  bx.fillStyle=col;bx.beginPath();let w=Math.sin(t*4+x)*5;bx.moveTo(x,104);bx.lineTo(x+52,114+w);bx.lineTo(x,128);bx.fill();
+  bx.fillStyle='rgba(6,10,19,.78)';bx.beginPath();bx.roundRect(x-14,74,58,24,7);bx.fill();bx.fillStyle='#fff';bx.font='900 15px sans-serif';bx.fillText(txt,x-6,91)}
+ flag(56,'#16b84f','BULL');flag(W-116,'#e63950','BEAR');
+ let intensity=0.7+Math.abs(dom-50)/45;
+ for(let row=0;row<3;row++){
+  let y=252+row*46,s=0.92+row*0.16;
+  for(let i=0;i<7;i++){
+   let gx=fx-42-i*54-row*22+Math.sin(t*1.4+i+row)*4;
+   if(gx>24)stick(gx,y,s,'#2ee66b',t*(6+intensity*4)+i*1.3+row*2,1,i<2);
+   let rx=fx+42+i*54+row*22+Math.cos(t*1.3+i)*4;
+   if(rx<W-24)stick(rx,y,s,'#ff4757',t*(6+intensity*4)+i*1.7+row,-1,i<2);
+  }
+ }
+ for(let i=0;i<22;i++){let sx=fx+(Math.random()-0.5)*64,sy=200+Math.random()*120,r=3+Math.random()*8;
+  bx.strokeStyle=Math.random()>0.45?'#ffd166':'#ffffff';bx.lineWidth=1.8;bx.beginPath();
+  for(let k=0;k<4;k++){let a=k*Math.PI/4+Math.random()*.4;bx.moveTo(sx-Math.cos(a)*r,sy-Math.sin(a)*r);bx.lineTo(sx+Math.cos(a)*r,sy+Math.sin(a)*r)}bx.stroke()}
+ bx.strokeStyle='rgba(255,209,102,.85)';bx.lineWidth=2;
+ for(let i=0;i<6;i++){let prog=((t*0.35+i/6)%1),dir=i%2?1:-1;
+  let sx=dir>0?90:W-90,ex=fx,ax=sx+(ex-sx)*prog,ay=150-Math.sin(prog*Math.PI)*58+(i%3)*16;
+  bx.beginPath();bx.moveTo(ax,ay);bx.lineTo(ax-dir*16,ay+5);bx.stroke()}
+ let d=Math.round(dom);
+ $('domG').style.width=d+'%';$('domR').style.width=(100-d)+'%';
+ const lbl=(pct,full)=>pct<10?'':pct<22?pct+'%':full;
+ $('domG').textContent=lbl(d,'🟢 GREEN ARMY '+d+'%');
+ $('domR').textContent=lbl(100-d,(100-d)+'% RED ARMY 🔴');
+ $('front').textContent=((front-0.5)*512>=0?'+':'')+Math.round((front-0.5)*512)+'m';
+ $('domStat').textContent=(d>=50?'Bull ':'Bear ')+Math.max(d,100-d)+'%';
+ $('domStat').className=d>=50?'up':'down';
+ requestAnimationFrame(draw);
+}
+function chart(){
+ if(!candles.length){cx.clearRect(0,0,cc.width,cc.height);cx.fillStyle='#93a7cb';cx.font='14px sans-serif';cx.fillText('Loading XLM/USDT candles…',16,28);return}
+ let W=cc.width,H=cc.height;cx.clearRect(0,0,W,H);
+ let vals=candles.flatMap(c=>[c.h,c.l]),mn=Math.min(...vals),mx=Math.max(...vals);
+ if(mx===mn){mx+=1e-6;mn-=1e-6}
+ let Y=v=>12+(mx-v)/(mx-mn)*(H-36),cw=W/candles.length;
+ cx.strokeStyle='#1b2740';for(let i=1;i<4;i++){cx.beginPath();cx.moveTo(0,H*i/4);cx.lineTo(W,H*i/4);cx.stroke()}
+ candles.forEach((c,i)=>{let x=i*cw+cw/2,col=c.c>=c.o?'#2ee66b':'#ff4757';
+  cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=1.6;
+  cx.beginPath();cx.moveTo(x,Y(c.h));cx.lineTo(x,Y(c.l));cx.stroke();
+  let y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));
+  cx.fillRect(x-cw*0.32,y1,cw*0.64,Math.max(2.5,y2-y1))});
+ cx.fillStyle='#8fa3c8';cx.font='12px sans-serif';
+ cx.fillText('XLM/USDT · '+curTF+' candles = price only',12,16);
+}
+// ---- Controls ----
+function setMode(m,el){
+ $('btnLive').classList.toggle('on',m==='LIVE');$('btnReplay').classList.toggle('on',m==='REPLAY');
+ mode=m;previewReplay=false;$('mode').textContent=m==='LIVE'?'● LIVE':'⏪ REPLAY';
+ $('livePanel').hidden=m!=='LIVE';$('replayPanel').hidden=m!=='REPLAY';
+ if(m==='REPLAY'){replayIdx=0;replayPlaying=true;$('playBtn').textContent='⏸ Pause';$('skeleton').style.display='none';setStatus('replay','Demo Replay');applyReplay(0)}
+ else setSource(source,wsAlive||gotTrade);
+}
+function applyReplay(i){
+ if(!candles.length)return;replayIdx=((i%candles.length)+candles.length)%candles.length;
+ const c=candles[replayIdx];price=c.c;renderPrice();
+ domTarget=(c.v>0&&c.takerBuy!=null)?100*c.takerBuy/c.v:50; // no taker-buy data (e.g. Kraken OHLC) -> neutral, not stale
+ $('scrub').value=replayIdx;$('replayTs').textContent=new Date(c.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function scrubTo(v){replayPlaying=false;$('playBtn').textContent='▶ Play';applyReplay(+v)}
+function togglePlay(){replayPlaying=!replayPlaying;$('playBtn').textContent=replayPlaying?'⏸ Pause':'▶ Play'}
+setInterval(()=>{
+ if((mode==='REPLAY'&&replayPlaying)||previewReplay)applyReplay((replayIdx||0)+1);
+},700);
+function tf(el){
+ document.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b===el));
+ curTF=el.dataset.tf;clearGuard();clearPreview();seed();
+ if(ws){wsAlive=false;ws.onclose=ws.onerror=ws.onmessage=null;try{ws.close()}catch(e){}}
+ connectBinance();renderPrice();
+}
+let sec=300;setInterval(()=>{sec--;
+ if(sec<0){const winner=dom>=50?'Bull':'Bear';const w=$('winners');
+  if(window.__onchainSettled){addEventText('Local epoch window ended: '+winner+' ahead. Pending settlement by the settler, not on-chain yet.')}
+  else{if(w.textContent.includes('No settled'))w.innerHTML='';
+   w.insertAdjacentHTML('afterbegin','<span>#'+epochNo+' '+winner+' · demo</span>');
+   while(w.children.length>8)w.lastChild.remove();
+   addEventText('Demo epoch #'+epochNo+' ended: '+winner+' wins. Not settled on-chain.');
+   epochNo++;$('epochNo').textContent='#'+epochNo}
+  sec=300}
+ $('timer').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')},1000);
+setTimeout(()=>{if(!gotTrade){$('skeleton').style.display='none';if(previewReplay)setStatus('replay','Demo Replay');addEventText('Live stream is slow to connect. Battle stays in spectator preview until trades arrive.')}},9000);
+$('infoModal').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+chart();seed().then(connectBinance);
+draw();
+</script><script src="config.js"></script><script src="onchain.js"></script></body></html>
